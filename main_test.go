@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io/ioutil"
 	"os"
+	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -179,6 +181,35 @@ func TestUngron(t *testing.T) {
 			t.Errorf("ungronned %s does not match %s", c.inFile, c.outFile)
 		}
 
+	}
+}
+
+func TestMainRunsAsUngronWhenExecutableNameEndsWithUngron(t *testing.T) {
+	if os.Getenv("GRON_HELPER_PROCESS") == "1" {
+		os.Args = []string{os.Args[0], "-m"}
+		main()
+		return
+	}
+
+	ungronPath := t.TempDir() + "/ungron"
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMainRunsAsUngronWhenExecutableNameEndsWithUngron$")
+	cmd.Args[0] = ungronPath
+	cmd.Env = append(os.Environ(), "GRON_HELPER_PROCESS=1")
+	cmd.Stdin = strings.NewReader("json.answer = 42;\n")
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("running as ungron failed: %s\n%s", err, out)
+	}
+
+	var have map[string]json.Number
+	decoder := json.NewDecoder(bytes.NewReader(out))
+	decoder.UseNumber()
+	if err := decoder.Decode(&have); err != nil {
+		t.Fatalf("failed to decode ungron output %q: %s", out, err)
+	}
+	if have["answer"] != json.Number("42") {
+		t.Fatalf("want answer 42; have %s", have["answer"])
 	}
 }
 
