@@ -182,6 +182,29 @@ func TestUngron(t *testing.T) {
 	}
 }
 
+func TestUngronOverwritesRepeatedNumberValue(t *testing.T) {
+	in := bytes.NewBufferString("json.count = 1;\njson.count = 2;\n")
+	out := &bytes.Buffer{}
+
+	code, err := ungron(in, out, optMonochrome)
+	if code != exitOK {
+		t.Fatalf("want exitOK; have %d: %v", code, err)
+	}
+	if err != nil {
+		t.Fatalf("want nil error; have %s", err)
+	}
+
+	var have map[string]json.Number
+	decoder := json.NewDecoder(out)
+	decoder.UseNumber()
+	if err := decoder.Decode(&have); err != nil {
+		t.Fatalf("failed to decode ungron output: %s", err)
+	}
+	if have["count"] != json.Number("2") {
+		t.Fatalf("want count to be overwritten with 2; have %s", have["count"])
+	}
+}
+
 func TestGronJ(t *testing.T) {
 	cases := []struct {
 		inFile  string
