@@ -6,6 +6,7 @@ import (
 	"io/ioutil"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -179,6 +180,34 @@ func TestUngron(t *testing.T) {
 			t.Errorf("ungronned %s does not match %s", c.inFile, c.outFile)
 		}
 
+	}
+}
+
+func TestUngronTabSeparatedAssignments(t *testing.T) {
+	in := strings.NewReader("json.name\t=\t\"gron\";\njson.enabled  \t = \t true\t;\n")
+	out := &bytes.Buffer{}
+
+	code, err := ungron(in, out, optMonochrome)
+	if code != exitOK {
+		t.Fatalf("want exitOK; have %d", code)
+	}
+	if err != nil {
+		t.Fatalf("want nil error; have %s", err)
+	}
+
+	var have map[string]interface{}
+	if err := json.Unmarshal(out.Bytes(), &have); err != nil {
+		t.Fatalf("failed to unmarshal JSON from ungron output: %s\n%s", err, out.Bytes())
+	}
+
+	want := map[string]interface{}{
+		"name":    "gron",
+		"enabled": true,
+	}
+	if !reflect.DeepEqual(want, have) {
+		t.Logf("want: %#v", want)
+		t.Logf("have: %#v", have)
+		t.Fatalf("ungron output does not match")
 	}
 }
 
