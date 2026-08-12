@@ -127,6 +127,35 @@ func TestLargeGronStream(t *testing.T) {
 
 }
 
+func TestGronValuesRejectsBlankInput(t *testing.T) {
+	oldStdin := os.Stdin
+	defer func() { os.Stdin = oldStdin }()
+
+	stdin, err := os.CreateTemp("", "gron-values-blank-*")
+	if err != nil {
+		t.Fatalf("failed to create temporary stdin: %s", err)
+	}
+	defer os.Remove(stdin.Name())
+	defer stdin.Close()
+
+	if _, err := stdin.WriteString("\n"); err != nil {
+		t.Fatalf("failed to write temporary stdin: %s", err)
+	}
+	if _, err := stdin.Seek(0, 0); err != nil {
+		t.Fatalf("failed to rewind temporary stdin: %s", err)
+	}
+	os.Stdin = stdin
+
+	out := &bytes.Buffer{}
+	code, err := gronValues(stdin, out, optMonochrome)
+	if code != exitParseStatements {
+		t.Fatalf("want exitParseStatements; have %d", code)
+	}
+	if err == nil {
+		t.Fatalf("want parse error for blank input; have nil")
+	}
+}
+
 func TestUngron(t *testing.T) {
 	cases := []struct {
 		inFile  string
