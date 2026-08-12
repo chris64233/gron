@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"io/ioutil"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -179,6 +183,39 @@ func TestUngron(t *testing.T) {
 			t.Errorf("ungronned %s does not match %s", c.inFile, c.outFile)
 		}
 
+	}
+}
+
+func TestMainUsesHTTPProxyFromEnvironment(t *testing.T) {
+	if os.Getenv("GRON_HTTP_PROXY_HELPER") == "1" {
+		os.Args = []string{os.Args[0], "-m", os.Getenv("GRON_TARGET_URL")}
+		main()
+		return
+	}
+
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"source":"target"}`))
+	}))
+	defer target.Close()
+
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"source":"proxy"}`))
+	}))
+	defer proxy.Close()
+
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMainUsesHTTPProxyFromEnvironment$")
+	cmd.Env = append(os.Environ(),
+		"GRON_HTTP_PROXY_HELPER=1",
+		"GRON_TARGET_URL="+target.URL,
+		"http_proxy="+proxy.URL,
+		"no_proxy=",
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("gron command failed: %s\n%s", err, out)
+	}
+	if !strings.Contains(string(out), `json.source = "proxy";`) {
+		t.Fatalf("want response fetched through proxy; have:\n%s", out)
 	}
 }
 
