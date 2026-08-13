@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io/ioutil"
 	"os"
+	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -125,6 +127,22 @@ func TestLargeGronStream(t *testing.T) {
 		}
 	}
 
+}
+
+func TestGronStreamSlurpLongLine(t *testing.T) {
+	input := `{"payload":"` + strings.Repeat("x", 1024*1024+1) + `"}` + "\n"
+
+	cmd := exec.Command("go", "run", ".", "-s", "-S", "-m")
+	cmd.Stdin = strings.NewReader(input)
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("gron -s -S failed: %s\n%s", err, out)
+	}
+
+	if !strings.Contains(string(out), "json[0].payload = ") {
+		t.Fatalf("gron stream output did not include payload assignment")
+	}
 }
 
 func TestUngron(t *testing.T) {
