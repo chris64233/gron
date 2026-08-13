@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io/ioutil"
 	"os"
+	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -260,6 +262,21 @@ func TestGronStreamJ(t *testing.T) {
 		}
 	}
 
+}
+
+func TestGronAllObjects(t *testing.T) {
+	cmd := exec.Command("go", "run", ".", "-a", "-m")
+	cmd.Stdin = strings.NewReader(`{"a":1}{"b":2}`)
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("gron -a -m failed: %s\n%s", err, out)
+	}
+
+	want := "json = [];\njson[0] = {};\njson[0].a = 1;\njson[1] = {};\njson[1].b = 2;\n"
+	if string(out) != want {
+		t.Fatalf("unexpected output\nwant:\n%shave:\n%s", want, out)
+	}
 }
 
 func TestUngronJ(t *testing.T) {
