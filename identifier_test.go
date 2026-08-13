@@ -31,6 +31,12 @@ func TestValidIdentifier(t *testing.T) {
 	}
 }
 
+func TestValidIdentifierRejectsEmptyString(t *testing.T) {
+	if validIdentifier("") {
+		t.Fatal("empty JSON object key should be written as a quoted key")
+	}
+}
+
 func TestValidFirstRune(t *testing.T) {
 	tests := []struct {
 		in   rune
