@@ -31,3 +31,9 @@ func TestValueTokenFromInterface(t *testing.T) {
 		}
 	}
 }
+
+func TestQuoteStringPreservesHTMLCharacters(t *testing.T) {
+	if got, want := quoteString("<3"), `"<3"`; got != want {
+		t.Fatalf("quoteString(%q) = %s, want %s", "<3", got, want)
+	}
+}
