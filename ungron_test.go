@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 )
@@ -289,4 +290,33 @@ func TestMerge(t *testing.T) {
 		t.Errorf("Have and want datastructures are unequal")
 	}
 
+}
+
+func TestMergeKeepsLatestJSONNumber(t *testing.T) {
+	a := map[string]interface{}{
+		"json": map[string]interface{}{
+			"count": json.Number("1"),
+		},
+	}
+
+	b := map[string]interface{}{
+		"json": map[string]interface{}{
+			"count": json.Number("2"),
+		},
+	}
+
+	want := map[string]interface{}{
+		"json": map[string]interface{}{
+			"count": json.Number("2"),
+		},
+	}
+
+	have, err := recursiveMerge(a, b)
+	if err != nil {
+		t.Fatalf("failed to merge datastructures: %s", err)
+	}
+
+	if !reflect.DeepEqual(have, want) {
+		t.Fatalf("merge result mismatch: have %#v want %#v", have, want)
+	}
 }
