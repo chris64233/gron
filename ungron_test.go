@@ -46,6 +46,13 @@ func TestLex(t *testing.T) {
 			{`;`, typSemi},
 		}},
 
+		{`json = "\\";`, []token{
+			{`json`, typBare},
+			{`=`, typEquals},
+			{`"\\"`, typString},
+			{`;`, typSemi},
+		}},
+
 		{`json.value = "\u003c ;";`, []token{
 			{`json`, typBare},
 			{`.`, typDot},
